@@ -166,6 +166,11 @@ function getRecoil(gen, attacker, defender, move, damage, notation) {
     var damageOverflow = min > defender.curHP() || max > defender.curHP();
     if (move.recoil) {
         var mod = (move.recoil[0] / move.recoil[1]) * 100;
+        // Isahaya: Protective Pads halves recoil from physical moves.
+        if (attacker.hasItem('Protective Pads') && move.category === 'Physical' &&
+            typeof TITLE === 'string' && TITLE.indexOf('Isahaya') !== -1) {
+            mod = mod / 2;
+        }
         var minRecoilDamage = void 0, maxRecoilDamage = void 0;
         if (damageOverflow) {
             minRecoilDamage =
@@ -929,6 +934,12 @@ function buildDescription(description, attacker, defender) {
     }
     if (description.isAuroraVeil) {
         output += ' with an ally\'s Aurora Veil';
+    }
+    if (description.isWaterSport) {
+        output += ' with Water Sport active';
+    }
+    if (description.isMudSport) {
+        output += ' with Mud Sport active';
     }
     if (description.isCritical) {
         output += ' on a critical hit';

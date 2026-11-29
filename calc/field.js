@@ -38,6 +38,8 @@ var Field = (function () {
         this.isInverse = !!field.isInverse || !!field.isInverseBattle || !!field.inverse || !!invertTypes;
         this.inverse = !!field.inverse || !!invertTypes;
         this.isShadowyVeil = !!field.isShadowyVeil;
+        this.isWaterSport = !!field.isWaterSport;
+        this.isMudSport = !!field.isMudSport;
         this.isFairyAura = field.isFairyAura || false;
         this.isDarkAura = field.isDarkAura || false;
         this.attackerSide = new Side(field.attackerSide || {});
@@ -73,6 +75,8 @@ var Field = (function () {
             isInverse: this.isInverse,
             inverse: this.inverse,
             isShadowyVeil: this.isShadowyVeil,
+            isWaterSport: this.isWaterSport,
+            isMudSport: this.isMudSport,
             isGravity: this.isGravity,
             attackerSide: this.attackerSide,
             defenderSide: this.defenderSide,
