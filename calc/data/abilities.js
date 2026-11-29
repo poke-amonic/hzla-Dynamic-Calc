@@ -424,6 +424,24 @@ var RR = SV.concat([
     'Sound Waves',
     'Striker',
     'Surprise!',
+    // Pokemon Isahaya custom abilities
+    'Abundance',
+    'Angular Momentum',
+    'Beetle Sumo',
+    'Blitz Boxer',
+    'Cyclone Shield',
+    'Dark Clouds',
+    'Desert Spirit',
+    'Muddy',
+    'Sandgeist',
+    'Smoke Cloud',
+    'Speed Force',
+    'Spout Spray',
+    'Spread Fists',
+    'Sub-Zero',
+    'Time Traveler',
+    'White Out',
+    'Woodworker',
 ]);
 exports.ABILITIES = [[], RBY, GSC, ADV, DPP, BW, XY, SM, RR, RR];
 var Abilities = (function () {
