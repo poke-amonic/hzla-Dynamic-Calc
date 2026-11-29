@@ -13,7 +13,8 @@ var HOOK_NAMES = [
     "defenseMods",
     "baseDamage",
     "finalMods",
-    "beforeFinalDamage"
+    "beforeFinalDamage",
+    "weatherMods"
 ];
 exports.HOOK_NAMES = HOOK_NAMES;
 
