@@ -1224,7 +1224,7 @@ $(".ability").bind("keyup change", function () {
 function detectAutoWeather() {
 	var is_p1 = $(this).parents("#p1").length > 0
 	var ability = $(this).val()
-	var weather_abilities = ["Drought", "Drizzle", "Sand Stream", "Snow Warning", "Desolate Land", "Primordial Sea", "Delta Stream", "Orichalcum Pulse"]
+	var weather_abilities = ["Drought", "Drizzle", "Sand Stream", "Snow Warning", "Desolate Land", "Primordial Sea", "Delta Stream", "Orichalcum Pulse", "Dark Clouds", "White Out"]
 
 
 	// dont change weather when filtering ability list
@@ -1278,6 +1278,7 @@ function autosetWeather(ability, i) {
 		$("#sun").prop("checked", true);
 		break;
 	case "Drizzle":
+	case "Dark Clouds":
 		lastAutoWeather[i] = "Rain";
 		$("#rain").prop("checked", true);
 		// var bg_width = $('.poke-sprite')[0].width + 40
@@ -1290,6 +1291,7 @@ function autosetWeather(ability, i) {
 		$("#sand").prop("checked", true);
 		break;
 	case "Snow Warning":
+	case "White Out":
 		if (settings.damageGen && settings.damageGen >= 8) {
 			lastAutoWeather[i] = "Snow";
 			$("#snow").prop("checked", true);
@@ -1321,6 +1323,33 @@ function autosetWeather(ability, i) {
 
 var lastManualTerrain = "";
 var lastAutoTerrain = ["", ""];
+var lastStartingFieldTrId = null;
+
+function applyIsahayaStartingField(selectedSet, abilityObj) {
+	var trId = selectedSet && selectedSet.tr_id != null ? String(selectedSet.tr_id) : null;
+	var startingField = selectedSet && selectedSet.starting_field || {};
+	if (trId !== lastStartingFieldTrId) {
+		lastStartingFieldTrId = trId;
+		// A terrain-setting ability on the opposing mon takes precedence over the trainer's starting terrain.
+		if (!lastAutoTerrain[1]) {
+			$("input:checkbox[name='terrain']").prop('checked', false);
+			if (startingField.terrain) {
+				$("input:checkbox[name='terrain'][value='" + startingField.terrain + "']").prop('checked', true);
+			}
+			lastManualTerrain = startingField.terrain || 'No terrain';
+		}
+	}
+	$('#ai-tags .hns-field-note').remove();
+	if (startingField.notes) {
+		startingField.notes.forEach(function (note) {
+			$('#ai-tags').append($('<div class="hns-field-note"></div>').text('Starting status: ' + note));
+		});
+	}
+	if (abilityObj && abilityObj.length) {
+		getTerrainEffects.call(abilityObj[0]);
+	}
+}
+
 function autosetTerrain(ability, i) {
 	var currentTerrain = $("input:checkbox[name='terrain']:checked").val() || "No terrain";
 	if (lastAutoTerrain.indexOf(currentTerrain) === -1) {
@@ -1332,10 +1361,12 @@ function autosetTerrain(ability, i) {
 	switch (ability) {
 	case "Electric Surge":
 	case "Hadron Engine":
+	case "Dark Clouds":
 		lastAutoTerrain[i] = "Electric";
 		$("#electric").prop("checked", true);
 		break;
 	case "Grassy Surge":
+	case "Abundance":
 		lastAutoTerrain[i] = "Grassy";
 		$("#grassy").prop("checked", true);
 		break;
@@ -1369,7 +1400,7 @@ function shouldInferHiddenPowerFromIVs(moveName) {
 
 function shouldUseEmeraldKaizoTypedHiddenPowerMove(moveName) {
 	return typeof TITLE === "string" &&
-		TITLE === "Emerald Kaizo" &&
+		(TITLE === "Emerald Kaizo" || TITLE.includes("Isahaya")) &&
 		TYPED_HIDDEN_POWER_REGEX.test(moveName || "");
 }
 
@@ -2819,7 +2850,7 @@ $(".set-selector").change(function () {
 				if (weather) {
 					$(`#${weather.toLowerCase()}`).prop("checked", true);
 				} else if (shouldAdjustWeather) {
-					if (!["Drought", "Drizzle", "Sand Stream", "Snow Warning", "Desolate Land", "Primordial Sea", "Delta Stream", "Orichalcum Pulse"].includes(setdex[pokemonName][setName].ability)) {
+					if (!["Drought", "Drizzle", "Sand Stream", "Snow Warning", "Desolate Land", "Primordial Sea", "Delta Stream", "Orichalcum Pulse", "Dark Clouds", "White Out"].includes(setdex[pokemonName][setName].ability)) {
 						$(`#clear`).prop("checked", true);
 					}
 					
@@ -3082,6 +3113,10 @@ $(".set-selector").change(function () {
 			}
 			getTerrainEffects.call(abilityObj[0]);
 			$('#tailwindR').trigger('change');
+		}
+
+		if ($(this).hasClass('opposing') && !isTemporaryOpponentSet && typeof TITLE === 'string' && TITLE.includes('Isahaya')) {
+			applyIsahayaStartingField(selectedSet, abilityObj);
 		}
 
 
@@ -3726,6 +3761,8 @@ function createField() {
 	var isGravity = $("#gravity").prop("checked");
 	var isInverse = $("#inverse").prop("checked") || Boolean(settings && settings.invertTypes && settings.damageGen >= 3 && settings.damageGen <= 8);
 	var isShadowyVeil = $("#shadowy-veil").prop("checked");
+	var isWaterSport = $("#water-sport").prop("checked");
+	var isMudSport = $("#mud-sport").prop("checked");
 	var isTabletsOfRuin = $('#tablets-of-ruin').prop("checked");
 	var isBeadsOfRuin = $('#beads-of-ruin').prop("checked");
 	var isVesselOfRuin = $('#vessel-of-ruin').prop("checked");
@@ -3786,7 +3823,7 @@ function createField() {
 	// console.log(is10Buff)
 	return new calc.Field({
 		gameType: gameType, weather: weather, terrain: terrain, isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
-		isTabletsOfRuin: isTabletsOfRuin, isBeadsOfRuin: isBeadsOfRuin, isVesselOfRuin: isVesselOfRuin, isSwordOfRuin: isSwordOfRuin, isInverse: isInverse, isShadowyVeil: isShadowyVeil,
+		isTabletsOfRuin: isTabletsOfRuin, isBeadsOfRuin: isBeadsOfRuin, isVesselOfRuin: isVesselOfRuin, isSwordOfRuin: isSwordOfRuin, isInverse: isInverse, isShadowyVeil: isShadowyVeil, isWaterSport: isWaterSport, isMudSport: isMudSport,
 		attackerSide: createSide(0), defenderSide: createSide(1)
 	});
 }
@@ -3956,6 +3993,8 @@ function clearField(options) {
 	$("#gravity").prop("checked", false);
 	$("#inverse").prop("checked", false);
 	$("#shadowy-veil").prop("checked", false);
+	$("#water-sport").prop("checked", false);
+	$("#mud-sport").prop("checked", false);
 	$("#tablets-of-ruin").prop("checked", false);
 	$("#vessel-of-ruin").prop("checked", false);
 	$("#sword-of-ruin").prop("checked", false);

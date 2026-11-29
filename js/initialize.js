@@ -1270,6 +1270,7 @@ function setGameSettings(title) {
   $('#redux-lvl').hide()
   $('#sync-lua, #desmume-icon').hide()
   $('.unbound-effects').hide()
+  $('.isahaya-effects').hide()
   $('#maxL').next().remove()
   $('#maxR').next().remove() 
   if (title == "Renegade Platinum") {
@@ -1546,6 +1547,7 @@ function setGameSettings(title) {
     settings.customPoks = 1;
     showDex = false;
     showAI = false;
+    $('.isahaya-effects').show()
     $('label[for="snow"]').show().removeClass('btn-right').addClass('btn-mid')
     $('label[for="hail"]').show()
   } else if (TITLE.includes("Little Emerald")) {
