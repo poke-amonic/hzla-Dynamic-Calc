@@ -175,12 +175,13 @@
         const abilityNum = (miscSub[2] >>> 29) & 0x3;
         const hiddenNature = dv.getUint8(0x12) >> 3;
 
-        const speciesName = species[0];
         const growth = species[1];
         const abilities = species[2] || [];
         const partyLevel = isParty ? dv.getUint8(0x54) : 0;
         const level = partyLevel >= 1 && partyLevel <= 100 ? partyLevel : levelFromExp(growth, exp);
         const abilityName = abilities[abilityNum] || abilities.find((a) => a) || null;
+        const switchIn = tables.switchInForms && tables.switchInForms[species[0]];
+        const speciesName = (switchIn && abilityName && switchIn[abilityName]) || species[0];
         const typeName = tables.types[teraType];
 
         const moveNames = [];
