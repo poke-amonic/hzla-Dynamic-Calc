@@ -387,7 +387,7 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             !(attacker.hasAbility('Bone Zone') && move.flags.bone)) ||
         (move.flags.bullet && defender.hasAbility('Bulletproof')) ||
         (move.flags.sound && !move.named('Clangorous Soul') && defender.hasAbility('Soundproof')) ||
-        (move.priority > 0 && defender.hasAbility('Queenly Majesty', 'Dazzling', 'Armor Tail')) ||
+        (move.priority > 0 && defender.hasAbility('Queenly Majesty', 'Dazzling', 'Armor Tail', 'Time Traveler', 'Speed Force')) ||
         (move.hasType('Ground') && defender.hasAbility('Earth Eater')) ||
         (move.flags.wind && defender.hasAbility('Wind Rider'))) {
         desc.defenderAbility = defender.ability;
@@ -1359,14 +1359,19 @@ function calculateBaseDamageSMSSSV(gen, attacker, defender, basePower, attack, d
     if (attacker.hasAbility('ORAORAORAORA (Child)')) {
         baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * 2048) / 4096);
     }
+    var weatherRules = { boost: 6144, hydroSteam: 6144, attackerUmbrellaBlocks: false };
+    if (ctx) {
+        weatherRules = (0, romhack_helpers_1.applyValueHooks)(profile, "weatherMods", ctx, weatherRules);
+    }
+    var weatherBlockedByAttackerUmbrella = weatherRules.attackerUmbrellaBlocks && attacker.hasItem('Utility Umbrella');
     if (field.hasWeather('Sun') && move.named('Hydro Steam') && !attacker.hasItem('Utility Umbrella')) {
-        baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * 6144) / 4096);
+        baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * weatherRules.hydroSteam) / 4096);
         desc.weather = field.weather;
     }
-    else if (!defender.hasItem('Utility Umbrella')) {
+    else if (!defender.hasItem('Utility Umbrella') && !weatherBlockedByAttackerUmbrella) {
         if ((field.hasWeather('Sun', 'Harsh Sunshine') && move.hasType('Fire')) ||
             (field.hasWeather('Rain', 'Heavy Rain') && move.hasType('Water'))) {
-            baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * 6144) / 4096);
+            baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * weatherRules.boost) / 4096);
             desc.weather = field.weather;
         }
         else if ((field.hasWeather('Sun') && move.hasType('Water')) ||
