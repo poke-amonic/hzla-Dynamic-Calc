@@ -101,11 +101,11 @@ describe("Pokemon Isahaya gen8 ability mechanics", function () {
             );
         });
 
-        test("Water Compaction reduces Water damage to 0.25x", function () {
+        test("Water Compaction reduces Water damage to 0.5x", function () {
             ratio(
                 { move: "Surf" },
                 { move: "Surf", defenderOpts: { ability: "Water Compaction" } },
-                0.25
+                0.5
             );
         });
 
@@ -181,16 +181,138 @@ describe("Pokemon Isahaya gen8 ability mechanics", function () {
             );
         });
 
-        test("Water Sport halves Fire and Mud Sport halves Electric", function () {
+        test("Water Sport weakens Fire and Mud Sport weakens Electric by 67%", function () {
             ratio(
                 { move: "Flamethrower" },
                 { move: "Flamethrower", field: { isWaterSport: true } },
-                0.5
+                0.33
             );
             ratio(
                 { move: "Thunderbolt" },
                 { move: "Thunderbolt", field: { isMudSport: true } },
+                0.33
+            );
+        });
+
+        test("Damp weakens Fire and Muddy weakens Electric by 50%", function () {
+            ratio(
+                { move: "Flamethrower" },
+                { move: "Flamethrower", field: { isDamp: true } },
                 0.5
+            );
+            ratio(
+                { move: "Thunderbolt" },
+                { move: "Thunderbolt", field: { isMuddy: true } },
+                0.5
+            );
+        });
+
+        test("Fire Mane boosts Fire moves 1.5x", function () {
+            ratio(
+                { move: "Flamethrower" },
+                { move: "Flamethrower", attackerOpts: { ability: "Fire Mane" } },
+                1.5
+            );
+        });
+
+        test("Aura Guard halves contact damage only", function () {
+            ratio(
+                { move: "Giga Impact" },
+                { move: "Giga Impact", defenderOpts: { ability: "Aura Guard" } },
+                0.5
+            );
+            ratio(
+                { move: "Hyper Beam" },
+                { move: "Hyper Beam", defenderOpts: { ability: "Aura Guard" } },
+                1
+            );
+        });
+
+        test("Wonder Room swaps the defensive stat used", function () {
+            ratio(
+                { move: "Tackle", defender: "Snorlax" },
+                { move: "Tackle", defender: "Snorlax", field: { isWonderRoom: true } },
+                166 / 256,
+                0.05
+            );
+            ratio(
+                { move: "Swift", defender: "Snorlax" },
+                { move: "Swift", defender: "Snorlax", field: { isWonderRoom: true } },
+                256 / 166,
+                0.1
+            );
+        });
+
+        test("Dragonize turns Normal moves into boosted Dragon moves", function () {
+            ratio(
+                { move: "Tackle", defender: "Snorlax" },
+                { move: "Tackle", defender: "Snorlax", attackerOpts: { ability: "Dragonize" } },
+                1.2,
+                0.04
+            );
+        });
+
+        test("Mega Sol makes the user's moves act as if Sun is up", function () {
+            ratio(
+                { move: "Flamethrower" },
+                { move: "Flamethrower", attackerOpts: { ability: "Mega Sol" } },
+                1.3
+            );
+            ratio(
+                { move: "Weather Ball" },
+                { move: "Weather Ball", attackerOpts: { ability: "Mega Sol" } },
+                2.6,
+                0.1
+            );
+        });
+
+        test("Eelevate grants Ground immunity", function () {
+            var r = calc({ move: "Earthquake", defenderOpts: { ability: "Eelevate" } });
+            expect(r.range()[1]).toBe(0);
+        });
+
+        test("Special Order raises Sp. Atk by one stage", function () {
+            ratio(
+                { move: "Hyper Voice" },
+                { move: "Hyper Voice", attackerOpts: { ability: "Special Order", abilityOn: true } },
+                1.5
+            );
+        });
+
+        test("Big Root boosts draining move damage by 10%", function () {
+            ratio(
+                { move: "Giga Drain" },
+                { move: "Giga Drain", attackerOpts: { item: "Big Root" } },
+                1.1
+            );
+        });
+
+        test("Eviolite applies to the listed fully-evolved species", function () {
+            ["Phione", "Pikachu-Libre", "Type: Null", "Kubfu", "Basculin-Blue-Striped"].forEach(function (name) {
+                ratio(
+                    { move: "Tackle", defender: name },
+                    { move: "Tackle", defender: name, defenderOpts: { item: "Eviolite" } },
+                    1 / 1.5,
+                    0.04
+                );
+            });
+        });
+
+        test("Behemoth Blade deals 1.5x to Mega forms", function () {
+            ratio(
+                { move: "Behemoth Blade", defender: "Venusaur-Mega", title: "Pokemon Emerald" },
+                { move: "Behemoth Blade", defender: "Venusaur-Mega" },
+                1.5,
+                0.05
+            );
+        });
+
+        test("Steel Roller doubles with terrain", function () {
+            ratio(
+                { move: "Steel Roller" },
+                { move: "Steel Roller", field: { terrain: "Grassy" } },
+                2,
+                0.06
             );
         });
 
