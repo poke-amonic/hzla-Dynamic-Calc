@@ -40,6 +40,8 @@ var Field = (function () {
         this.isShadowyVeil = !!field.isShadowyVeil;
         this.isWaterSport = !!field.isWaterSport;
         this.isMudSport = !!field.isMudSport;
+        this.isDamp = !!field.isDamp;
+        this.isMuddy = !!field.isMuddy;
         this.isFairyAura = field.isFairyAura || false;
         this.isDarkAura = field.isDarkAura || false;
         this.attackerSide = new Side(field.attackerSide || {});
@@ -77,6 +79,8 @@ var Field = (function () {
             isShadowyVeil: this.isShadowyVeil,
             isWaterSport: this.isWaterSport,
             isMudSport: this.isMudSport,
+            isDamp: this.isDamp,
+            isMuddy: this.isMuddy,
             isGravity: this.isGravity,
             attackerSide: this.attackerSide,
             defenderSide: this.defenderSide,
@@ -99,6 +103,7 @@ var Side = (function () {
         this.steelsurge = !!side.steelsurge;
         this.vinelash = !!side.vinelash;
         this.wildfire = !!side.wildfire;
+        this.seaOfFire = !!side.seaOfFire;
         this.cannonade = !!side.cannonade;
         this.volcalith = !!side.volcalith;
         this.isSR = !!side.isSR;

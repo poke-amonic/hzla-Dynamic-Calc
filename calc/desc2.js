@@ -100,6 +100,9 @@ function getRecovery(gen, attacker, defender, move, damage, notation) {
             if (TITLE.includes("Cascade")) {
                 maxDrain = Math.trunc(maxDrain * 7168 / 4096);
             }
+            else if (TITLE.includes("Isahaya")) {
+                maxDrain = Math.trunc(maxDrain * 1350 / 1000);
+            }
             else {
                 maxDrain = Math.trunc(maxDrain * 5324 / 4096);
             }
@@ -111,6 +114,9 @@ function getRecovery(gen, attacker, defender, move, damage, notation) {
                 if (attackerHasBigRoot) {
                     if (TITLE.includes("Cascade")) {
                         drained = Math.trunc(drained * 7168 / 4096);
+                    }
+                    else if (TITLE.includes("Isahaya")) {
+                        drained = Math.trunc(drained * 1350 / 1000);
                     }
                     else {
                         drained = Math.trunc(drained * 5324 / 4096);
@@ -494,7 +500,7 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
     if (field.attackerSide.isSeeded && !attacker.hasAbility('Magic Guard')) {
         var recovery = Math.floor(attacker.maxHP() / (gen.num >= 2 ? 8 : 16));
         if (defender.hasItem('Big Root'))
-            recovery = Math.trunc(recovery * 5324 / 4096);
+            recovery = TITLE.includes("Isahaya") ? Math.trunc(recovery * 1350 / 1000) : Math.trunc(recovery * 5324 / 4096);
         if (attacker.hasAbility('Liquid Ooze')) {
             damage -= recovery;
             texts.push('Liquid Ooze damage');
@@ -565,7 +571,7 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
         texts.push('Salt Cure');
     }
     if (!defender.hasType('Fire') && !defender.hasAbility('Magic Guard') &&
-        (move.named('Fire Pledge (Grass Pledge Boosted)', 'Grass Pledge (Fire Pledge Boosted)'))) {
+        (field.defenderSide.seaOfFire || move.named('Fire Pledge (Grass Pledge Boosted)', 'Grass Pledge (Fire Pledge Boosted)'))) {
         damage -= Math.floor(defender.maxHP() / 8);
         texts.push('Sea of Fire damage');
     }
