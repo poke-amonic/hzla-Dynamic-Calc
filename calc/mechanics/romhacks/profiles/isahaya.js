@@ -2,7 +2,13 @@
 exports.__esModule = true;
 
 var helpers_1 = require("../helpers");
+var util_1 = require("../../../util");
 var mech_util_1 = require("../../util");
+
+var EVIOLITE_SPECIES = [
+    "Pikachu-Rock-Star", "Pikachu-Belle", "Pikachu-Pop-Star", "Pikachu-PhD", "Pikachu-Libre",
+    "Phione", "Basculin", "Basculin-Blue-Striped", "Type: Null", "Cosmoem", "Poipole", "Meltan", "Kubfu"
+];
 
 function isCalcingForSwitchIns() {
     return typeof calcingForSwitchIns !== "undefined" && calcingForSwitchIns;
@@ -105,12 +111,33 @@ var isahayaProfile = (0, helpers_1.makeProfile)({
                     desc.defenderAbility = defender.ability;
                 }
                 if (field.isWaterSport && move.hasType("Fire")) {
-                    bpMods.push(2048);
+                    bpMods.push(1352);
                     desc.isWaterSport = true;
+                } else if (field.isDamp && move.hasType("Fire")) {
+                    bpMods.push(2048);
+                    desc.isDamp = true;
                 }
                 if (field.isMudSport && move.hasType("Electric")) {
-                    bpMods.push(2048);
+                    bpMods.push(1352);
                     desc.isMudSport = true;
+                } else if (field.isMuddy && move.hasType("Electric")) {
+                    bpMods.push(2048);
+                    desc.isMuddy = true;
+                }
+                if (attacker.hasAbility("Fire Mane") && move.hasType("Fire")) {
+                    bpMods.push(6144);
+                    desc.attackerAbility = attacker.ability;
+                }
+                // Steel Roller works without terrain and doubles its power when terrain is up (then clears it).
+                if (move.named("Steel Roller") && field.terrain) {
+                    bpMods.push(8192);
+                    desc.moveBP = ctx.state.basePower * 2;
+                    desc.terrain = field.terrain;
+                }
+                // Big Root boosts draining moves by 10%.
+                if (attacker.hasItem("Big Root") && move.drain) {
+                    bpMods.push(4506);
+                    desc.attackerItem = attacker.item;
                 }
                 // Misty Terrain boosts Fairy moves by half of the other terrains' bonus.
                 if (field.hasTerrain("Misty") && move.hasType("Fairy") && (0, mech_util_1.isGrounded)(attacker, field)) {
@@ -140,11 +167,7 @@ var isahayaProfile = (0, helpers_1.makeProfile)({
                 if (attacker.hasAbility("Water Bubble") && move.hasType("Water")) {
                     atMods.push(3072);
                 }
-                // The shared engine already halves Water for Water Compaction; the hack adds another 0.5x.
-                if (defender.hasAbility("Water Compaction") && move.hasType("Water")) {
-                    atMods.push(2048);
-                    desc.defenderAbility = defender.ability;
-                }
+                // Water Compaction is a single 0.5x (already applied by the shared engine).
                 if (defender.hasAbility("Immunity") && move.hasType("Poison")) {
                     atMods.push(2048);
                     desc.defenderAbility = defender.ability;
@@ -187,9 +210,37 @@ var isahayaProfile = (0, helpers_1.makeProfile)({
                     ctx.desc.weather = ctx.field.weather;
                 }
                 return dfMods;
+            },
+            // Eviolite also works on these species, which the shared engine does not treat as not fully evolved.
+            function (ctx, dfMods) {
+                var defender = ctx.defender;
+                if (defender.hasItem("Eviolite") && EVIOLITE_SPECIES.indexOf(defender.name) !== -1 &&
+                    !(ctx.gen.species.get((0, util_1.toID)(defender.name)) || {}).nfe) {
+                    dfMods.push(6144);
+                    ctx.desc.defenderItem = defender.item;
+                }
+                return dfMods;
             }
         ],
         finalMods: [
+            // Behemoth Blade, Behemoth Bash and Dynamax Cannon deal 1.5x to Mega Evolved forms.
+            function (ctx, finalMods) {
+                if (ctx.move.named("Behemoth Blade", "Behemoth Bash", "Dynamax Cannon") &&
+                    (ctx.defender.name || "").indexOf("-Mega") !== -1 && !ctx.defender.isDynamaxed) {
+                    finalMods.push(6144);
+                }
+                return finalMods;
+            },
+            // Aura Guard halves damage from contact moves.
+            function (ctx, finalMods) {
+                var attacker = ctx.attacker;
+                if (ctx.defender.hasAbility("Aura Guard") && ctx.move.flags.contact &&
+                    !attacker.hasAbility("Mold Breaker", "Teravolt", "Turboblaze")) {
+                    finalMods.push(2048);
+                    ctx.desc.defenderAbility = ctx.defender.ability;
+                }
+                return finalMods;
+            },
             // Enigma Berry weakens 4x super effective hits (any type) to 3x.
             function (ctx, finalMods) {
                 var defender = ctx.defender;
