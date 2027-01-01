@@ -1221,42 +1221,106 @@ $(".ability").bind("keyup change", function () {
 	showAbilityExtras(this)
 });
 
+var WEATHER_ABILITIES = ["Drought", "Drizzle", "Sand Stream", "Snow Warning", "Desolate Land", "Primordial Sea", "Delta Stream", "Orichalcum Pulse", "Dark Clouds", "White Out"];
+var TERRAIN_ABILITIES = ["Electric Surge", "Hadron Engine", "Dark Clouds", "Grassy Surge", "Abundance", "Misty Surge", "Psychic Surge"];
+
 function detectAutoWeather() {
 	var is_p1 = $(this).parents("#p1").length > 0
 	var ability = $(this).val()
-	var weather_abilities = ["Drought", "Drizzle", "Sand Stream", "Snow Warning", "Desolate Land", "Primordial Sea", "Delta Stream", "Orichalcum Pulse", "Dark Clouds", "White Out"]
+	var weather_abilities = WEATHER_ABILITIES
+	var field_abilities = WEATHER_ABILITIES.concat(TERRAIN_ABILITIES)
 
 
-	// dont change weather when filtering ability list
-	if (is_p1 && !weather_abilities.includes(createPokemon($("#p1")).ability)) {
+	// dont change weather/terrain when filtering ability list
+	if (is_p1 && !field_abilities.includes(createPokemon($("#p1")).ability)) {
 		return
 	}
 
-	// dont change weather if new mon has no weather ability but other mon does
-	if (!weather_abilities.includes(ability) && is_p1) {
-		if (weather_abilities.includes($("#p2 .ability").val())) {
+	// dont change weather/terrain if new mon has no field ability but other mon does
+	if (!field_abilities.includes(ability) && is_p1) {
+		if (field_abilities.includes($("#p2 .ability").val())) {
 			return
 		}
 	}
 
-	if (!weather_abilities.includes(ability) && !is_p1) {
-		if (weather_abilities.includes($("#p1 .ability").val())) {
+	if (!field_abilities.includes(ability) && !is_p1) {
+		if (field_abilities.includes($("#p1 .ability").val())) {
 			return
 		}
 	}
 
-	// set weather according to new mons ability
+	// set weather and terrain according to new mons ability
 
 
 	if (weather_abilities.includes(ability)) {
 		autosetWeather($(this).val(), 0);
       	resultsCache = new Map();
 	}
-	autosetTerrain($(this).val(), 0);
+	if (TERRAIN_ABILITIES.includes(ability)) {
+		autosetTerrain(ability, 0);
+		resultsCache = new Map();
+	}
 	refreshChipDamageDisplays();
 }
 
 $("#p1 .ability, #p2 .ability").bind("keyup change recalc", detectAutoWeather);
+
+// Damp / Muddy: check the matching button when a mon with that ability is selected.
+function syncDampMuddyButtons() {
+	if (typeof TITLE !== "string" || !TITLE.includes("Isahaya")) {
+		return;
+	}
+	var $ability = $(this);
+	var ability = $ability.val();
+	var previous = $ability.data("sportAbility") || "";
+	if (ability === previous) {
+		return;
+	}
+	$ability.data("sportAbility", ability);
+	var changed = false;
+	[["Damp", "#damp"], ["Muddy", "#muddy"]].forEach(function (pair) {
+		var otherHas = $("#p1 .ability, #p2 .ability").not($ability).filter(function () {
+			return $(this).val() === pair[0];
+		}).length > 0;
+		if (ability === pair[0]) {
+			$(pair[1]).prop("checked", true);
+			changed = true;
+		} else if (previous === pair[0] && !otherHas) {
+			$(pair[1]).prop("checked", false);
+			changed = true;
+		}
+	});
+	if (changed) {
+		resultsCache = new Map();
+		refreshChipDamageDisplays();
+	}
+}
+$("#p1 .ability, #p2 .ability").bind("keyup change recalc", syncDampMuddyButtons);
+
+// Magic Room: uncheck every item toggle while active, and restore the previous states when it ends.
+var magicRoomSavedItemToggles = null;
+function applyMagicRoomItemToggles(isActive) {
+	var $toggles = $(".poke-info .itemToggle");
+	if (isActive) {
+		if (magicRoomSavedItemToggles) {
+			return;
+		}
+		magicRoomSavedItemToggles = $toggles.map(function () {
+			return { el: this, checked: $(this).prop("checked") };
+		}).get();
+		$toggles.prop("checked", false);
+	} else if (magicRoomSavedItemToggles) {
+		magicRoomSavedItemToggles.forEach(function (saved) {
+			$(saved.el).prop("checked", saved.checked);
+		});
+		magicRoomSavedItemToggles = null;
+	}
+}
+$("#magicroom").bind("change", function () {
+	applyMagicRoomItemToggles($(this).prop("checked"));
+	resultsCache = new Map();
+	refreshChipDamageDisplays();
+});
 
 var lastManualWeather = "";
 var lastAutoWeather = ["", ""];
@@ -1331,13 +1395,17 @@ function applyIsahayaStartingField(selectedSet, abilityObj) {
 	if (trId !== lastStartingFieldTrId) {
 		lastStartingFieldTrId = trId;
 		// A terrain-setting ability on the opposing mon takes precedence over the trainer's starting terrain.
-		if (!lastAutoTerrain[1]) {
+		var opposingAbility = abilityObj && abilityObj.length ? abilityObj.val() : "";
+		if (!TERRAIN_ABILITIES.includes(opposingAbility)) {
 			$("input:checkbox[name='terrain']").prop('checked', false);
 			if (startingField.terrain) {
 				$("input:checkbox[name='terrain'][value='" + startingField.terrain + "']").prop('checked', true);
 			}
 			lastManualTerrain = startingField.terrain || 'No terrain';
 		}
+		// The hack's "player" side is the left side of the calc, the opponent's side is the right.
+		$("#seaOfFireL").prop('checked', !!startingField.seaOfFirePlayer);
+		$("#seaOfFireR").prop('checked', !!startingField.seaOfFireOpponent);
 	}
 	$('#ai-tags .hns-field-note').remove();
 	if (startingField.notes) {
@@ -1843,8 +1911,24 @@ function updateLeftPokeSprite(pokemonName) {
 	$('#p1 .poke-sprite').addClass('no-flip');
 }
 
+var ISAHAYA_GMAX_SPRITE_ALIASES = {
+	"Venusaur-Mega-X": "Venusaur-Gmax",
+	"Blastoise-Mega-X": "Blastoise-Gmax",
+	"Butterfree-Mega": "Butterfree-Gmax",
+	"Machamp-Mega": "Machamp-Gmax",
+	"Kingler-Mega": "Kingler-Gmax",
+	"Lapras-Mega": "Lapras-Gmax",
+	"Centiskorch-Mega": "Centiskorch-Gmax",
+	"Rillaboom-Mega": "Rillaboom-Gmax",
+	"Cinderace-Mega": "Cinderace-Gmax",
+	"Inteleon-Mega": "Inteleon-Gmax"
+};
+
 function getSpriteSpeciesName(pokemonName) {
 	var name = String(pokemonName || "").replace(/-Totem$/i, "");
+	if (typeof TITLE === "string" && TITLE.includes("Isahaya") && ISAHAYA_GMAX_SPRITE_ALIASES[name]) {
+		return ISAHAYA_GMAX_SPRITE_ALIASES[name];
+	}
 	if (typeof TITLE === "string" && (TITLE === "Fire Red Deluxe Hard Mode" || TITLE === "Fire Red Deluxe Normal Mode") && window.fireRedDeluxeSpriteAliases) {
 		return window.fireRedDeluxeSpriteAliases[name] || name;
 	}
@@ -3763,6 +3847,8 @@ function createField() {
 	var isShadowyVeil = $("#shadowy-veil").prop("checked");
 	var isWaterSport = $("#water-sport").prop("checked");
 	var isMudSport = $("#mud-sport").prop("checked");
+	var isDamp = $("#damp").prop("checked");
+	var isMuddy = $("#muddy").prop("checked");
 	var isTabletsOfRuin = $('#tablets-of-ruin').prop("checked");
 	var isBeadsOfRuin = $('#beads-of-ruin').prop("checked");
 	var isVesselOfRuin = $('#vessel-of-ruin').prop("checked");
@@ -3779,7 +3865,7 @@ function createField() {
 	}
 	var steelsurge = [$("#steelsurgeL").prop("checked"), $("#steelsurgeR").prop("checked")];
 	var vinelash = [$("#vinelashL").prop("checked"), $("#vinelashR").prop("checked")];
-	var wildfire = [$("#wildfireL").prop("checked"), $("#wildfireR").prop("checked")];
+	var seaOfFire = [$("#seaOfFireL").prop("checked"), $("#seaOfFireR").prop("checked")];
 	var cannonade = [$("#cannonadeL").prop("checked"), $("#cannonadeR").prop("checked")];
 	var volcalith = [$("#volcalithL").prop("checked"), $("#volcalithR").prop("checked")];
 	var terrain = ($("input:checkbox[name='terrain']:checked").val()) ? $("input:checkbox[name='terrain']:checked").val() : "";
@@ -3813,7 +3899,7 @@ function createField() {
 	var createSide = function (i) {
 		return new calc.Side({
 			spikes: spikes[i], isSR: isSR[i], steelsurge: steelsurge[i], isPowerTrick: isPowerTrick[i],
-			vinelash: vinelash[i], wildfire: wildfire[i], cannonade: cannonade[i], volcalith: volcalith[i],
+			vinelash: vinelash[i], seaOfFire: seaOfFire[i], cannonade: cannonade[i], volcalith: volcalith[i],
 			isReflect: isReflect[i], isLightScreen: isLightScreen[i],
 			isProtected: isProtected[i], isSeeded: isSeeded[i], isForesight: isForesight[i], isFlowerGift: isFlowerGift[i],
 			isTailwind: isTailwind[i], isHelpingHand: isHelpingHand[i], isFriendGuard: isFriendGuard[i], isBadgeAtk: isBadgeAtk[i],isBadgeSpec: isBadgeSpec[i], isBadgeDef: isBadgeDef[i], isBadgeSpeed: isBadgeSpeed[i],
@@ -3823,7 +3909,7 @@ function createField() {
 	// console.log(is10Buff)
 	return new calc.Field({
 		gameType: gameType, weather: weather, terrain: terrain, isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
-		isTabletsOfRuin: isTabletsOfRuin, isBeadsOfRuin: isBeadsOfRuin, isVesselOfRuin: isVesselOfRuin, isSwordOfRuin: isSwordOfRuin, isInverse: isInverse, isShadowyVeil: isShadowyVeil, isWaterSport: isWaterSport, isMudSport: isMudSport,
+		isTabletsOfRuin: isTabletsOfRuin, isBeadsOfRuin: isBeadsOfRuin, isVesselOfRuin: isVesselOfRuin, isSwordOfRuin: isSwordOfRuin, isInverse: isInverse, isShadowyVeil: isShadowyVeil, isWaterSport: isWaterSport, isMudSport: isMudSport, isDamp: isDamp, isMuddy: isMuddy,
 		attackerSide: createSide(0), defenderSide: createSide(1)
 	});
 }
@@ -3989,12 +4075,15 @@ function clearField(options) {
 		$("#gscClear").prop("checked", true);
 	}
 	$("#magicroom").prop("checked", false);
+	applyMagicRoomItemToggles(false);
 	$("#wonderroom").prop("checked", false);
 	$("#gravity").prop("checked", false);
 	$("#inverse").prop("checked", false);
 	$("#shadowy-veil").prop("checked", false);
 	$("#water-sport").prop("checked", false);
 	$("#mud-sport").prop("checked", false);
+	$("#damp").prop("checked", false);
+	$("#muddy").prop("checked", false);
 	$("#tablets-of-ruin").prop("checked", false);
 	$("#vessel-of-ruin").prop("checked", false);
 	$("#sword-of-ruin").prop("checked", false);
@@ -4009,8 +4098,8 @@ function clearField(options) {
 	$("#steelsurgeR").prop("checked", false);
 	$("#vinelashL").prop("checked", false);
 	$("#vinelashR").prop("checked", false);
-	$("#wildfireL").prop("checked", false);
-	$("#wildfireR").prop("checked", false);
+	$("#seaOfFireL").prop("checked", false);
+	$("#seaOfFireR").prop("checked", false);
 	$("#cannonadeL").prop("checked", false);
 	$("#cannonadeR").prop("checked", false);
 	$("#volcalithL").prop("checked", false);
