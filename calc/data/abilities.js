@@ -442,6 +442,13 @@ var RR = SV.concat([
     'Time Traveler',
     'White Out',
     'Woodworker',
+    'Aura Guard',
+    'Dragonize',
+    'Eelevate',
+    'Fire Mane',
+    'Mega Sol',
+    'Piercing Drill',
+    'Special Order',
 ]);
 exports.ABILITIES = [[], RBY, GSC, ADV, DPP, BW, XY, SM, RR, RR];
 var Abilities = (function () {
