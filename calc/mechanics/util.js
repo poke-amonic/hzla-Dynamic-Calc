@@ -51,7 +51,7 @@ var EV_ITEMS = [
 function isGrounded(pokemon, field) {
     return (field.isGravity || pokemon.hasItem('Iron Ball') ||
         (!pokemon.hasType('Flying') &&
-            !pokemon.hasAbility('Levitate') &&
+            !pokemon.hasAbility('Levitate', 'Eelevate') &&
             !pokemon.hasItem('Air Balloon')));
 }
 exports.isGrounded = isGrounded;
@@ -442,6 +442,12 @@ function checkIntrepidSword(source, gen) {
     }
 }
 exports.checkIntrepidSword = checkIntrepidSword;
+function checkSpecialOrder(source, gen) {
+    if (source.hasAbility('Special Order') && gen.num > 7 && source.abilityOn) {
+        source.boosts.spa = Math.min(6, source.boosts.spa + 1);
+    }
+}
+exports.checkSpecialOrder = checkSpecialOrder;
 function checkDauntlessShield(source, gen) {
     if (source.hasAbility('Dauntless Shield') && gen.num > 7 && source.abilityOn) {
         source.boosts.def = Math.min(6, source.boosts.def + 1);

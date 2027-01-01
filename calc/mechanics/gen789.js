@@ -50,12 +50,17 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
     (0, util_2.checkTeraformZero)(defender, field);
     (0, util_2.checkForecast)(attacker, field.weather);
     (0, util_2.checkForecast)(defender, field.weather);
+    if (title.indexOf('Isahaya') !== -1 && attacker.hasAbility('Mega Sol') &&
+        !field.hasWeather('Sun', 'Harsh Sunshine')) {
+        // Mega Sol makes the user's moves behave as if Sun is up, regardless of the real weather.
+        field = field.clone();
+        field.weather = 'Sun';
+        ctx.field = field;
+    }
     (0, util_2.checkItem)(attacker, field.isMagicRoom);
     (0, util_2.checkItem)(defender, field.isMagicRoom);
     (0, util_2.checkRawStatChanges)(attacker, field.attackerSide.isPowerTrick, field.isWonderRoom);
     (0, util_2.checkRawStatChanges)(defender, field.defenderSide.isPowerTrick, field.isWonderRoom);
-    (0, util_2.checkWonderRoom)(attacker, field.isWonderRoom);
-    (0, util_2.checkWonderRoom)(defender, field.isWonderRoom);
     (0, util_2.checkSeedBoost)(attacker, field);
     (0, util_2.checkSeedBoost)(defender, field);
     (0, romhack_helpers_1.runHooks)(profile, "beforeStats", ctx);
@@ -70,6 +75,8 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
     (0, util_2.checkDownload)(defender, attacker, field.isWonderRoom);
     (0, util_2.checkIntrepidSword)(attacker, gen);
     (0, util_2.checkIntrepidSword)(defender, gen);
+    (0, util_2.checkSpecialOrder)(attacker, gen);
+    (0, util_2.checkSpecialOrder)(defender, gen);
     (0, util_2.checkWindRider)(attacker, field.attackerSide);
     (0, util_2.checkWindRider)(defender, field.defenderSide);
     if (move.named('Meteor Beam', 'Electro Shot')) {
@@ -134,7 +141,7 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
 
 
     var breaksProtect = move.breaksProtect || move.isZ || attacker.isDynamaxed ||
-        (attacker.hasAbility('Unseen Fist') && move.flags.contact);
+        (attacker.hasAbility('Unseen Fist', 'Piercing Drill') && move.flags.contact);
     if (field.defenderSide.isProtected && !breaksProtect) {
         desc.isProtected = true;
         return result;
@@ -271,6 +278,7 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
     var isPixilate = false;
     var isRefrigerate = false;
     var isGalvanize = false;
+    var isDragonize = false;
     var isLiquidVoice = false;
     var isNormalize = false;
     var noTypeChange = move.named('Revelation Dance', 'Judgment', 'Nature Power', 'Techno Blast', 'Multi-Attack', 'Natural Gift', 'Weather Ball', 'Terrain Pulse', 'Raging Bull', 'Struggle') || (move.named('Tera Blast') && attacker.teraType);
@@ -288,13 +296,16 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
         else if ((isPixilate = attacker.hasAbility('Pixilate') && normal)) {
             type = 'Fairy';
         }
+        else if ((isDragonize = attacker.hasAbility('Dragonize') && normal)) {
+            type = 'Dragon';
+        }
         else if ((isRefrigerate = attacker.hasAbility('Refrigerate') && normal)) {
             type = 'Ice';
         }
         else if ((isNormalize = attacker.hasAbility('Normalize'))) {
             type = 'Normal';
         }
-        if (isGalvanize || isPixilate || isRefrigerate || isAerilate || isNormalize) {
+        if (isGalvanize || isPixilate || isDragonize || isRefrigerate || isAerilate || isNormalize) {
             desc.attackerAbility = attacker.ability;
             hasAteAbilityTypeChange = true;
         }
@@ -347,7 +358,7 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             (!attacker.types[1] || !defender.hasType(attacker.types[1]))) ||
         (move.named('Dream Eater') &&
             (!(defender.hasStatus('slp') || defender.hasAbility('Comatose')))) ||
-        (move.named('Steel Roller') && !field.terrain) ||
+        (move.named('Steel Roller') && !field.terrain && title.indexOf('Isahaya') === -1) ||
         (move.named('Poltergeist') && (!defender.item || (0, util_2.isQPActive)(defender, field)))) {
         return result;
     }
@@ -383,7 +394,7 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             defender.hasAbility('Lightning Rod', 'Motor Drive', 'Volt Absorb')) ||
         (move.hasType('Ground') &&
             !field.isGravity && !move.named('Thousand Arrows') &&
-            !defender.hasItem('Iron Ball') && defender.hasAbility('Levitate') &&
+            !defender.hasItem('Iron Ball') && defender.hasAbility('Levitate', 'Eelevate') &&
             !(attacker.hasAbility('Bone Zone') && move.flags.bone)) ||
         (move.flags.bullet && defender.hasAbility('Bulletproof')) ||
         (move.flags.sound && !move.named('Clangorous Soul') && defender.hasAbility('Soundproof')) ||
@@ -545,7 +556,7 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             var newAttack = calculateAttackSMSSSV(gen, attacker, defender, move, field, desc, isCritical, profile, ctx);
             var newDefense = calculateDefenseSMSSSV(gen, attacker, defender, move, field, desc, isCritical, profile, ctx);
             hasAteAbilityTypeChange = hasAteAbilityTypeChange &&
-                attacker.hasAbility('Aerilate', 'Galvanize', 'Pixilate', 'Refrigerate', 'Normalize');
+                attacker.hasAbility('Aerilate', 'Galvanize', 'Pixilate', 'Dragonize', 'Refrigerate', 'Normalize');
             if (move.timesUsed > 1) {
                 preStellarStabMod = (0, util_2.getStabMod)(attacker, move, desc);
                 typeEffectiveness = turn2typeEffectiveness;
